@@ -1,0 +1,21 @@
+{
+  "name": "take-home-chat-app",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "hello": "node --env-file=.env hello-sarvam.ts",
+    "tooltest": "node --env-file=.env tool-call-test.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "sarvamai": "^1.1.23"
+  }
+}
