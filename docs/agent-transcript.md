@@ -134,3 +134,25 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
 - Error paths: an ambiguous name returns candidates; an unknown player returns a clear error; season 2030 is rejected by the schema; a malformed HTTP body gets a JSON-RPC error and `/health` still answers.
 - `npm test`: 18/18 pass. **Mutation check:** changing `n >= maxPerTeam` to `>` made 3 tests fail (two small-input rule tests and Q2). The file was then restored.
 - Not directly tested: the try/catch around a tool that throws. No current input makes a tool throw; it is covered only by reading the code.
+
+### 12. Chat service, tool loop and web client
+**Asked:** Plan approved with these additions: "On startup connect to the MCP server and list the tools, don't hardcode them. Cap the tool loop at 5 and log every tool call. Log the full tool result, don't cap it. Retry Sarvam 420 and 500 with backoff." ("420" was taken to mean 429, the rate-limit code, and this was said to the user.)
+
+**Agent did:**
+- Found that the Sarvam SDK already silently retries 408/429/5xx twice. Turned that off (`maxRetries: 0`) and added `src/chat/retry.ts`: retries 429 and 5xx (including 503 model-overloaded) up to 3 times with 1s/2s/4s backoff plus jitter, logging each retry. Other errors such as 400 are not retried.
+- `src/chat/mcp.ts`: at startup, connects to `MCP_URL` (retrying with backoff while the server starts), calls `listTools()` and converts each tool to OpenAI-style `tools`. `call()` catches every failure and returns it as an error result.
+- `src/chat/agent.ts`: the loop. At most 5 tool rounds; if the model still wants tools after that, one final call with `tool_choice: "none"` forces an answer. Unknown tool names and bad JSON arguments go back to the model as errors. **Every tool call is logged with its full result**, plus token usage per model call. The system prompt says to answer only from tools and to call `dataset_overview` for questions that may not be covered.
+- `src/chat/server.ts`: `GET /` (UI), `GET /api/tools`, `POST /api/chat`, `/health`. Each request gets an id in the logs; failures return 502 with a readable message.
+- `public/index.html`: a single page with no framework. It has the three example questions as buttons, a small markdown renderer (tables, lists) that escapes HTML, and a collapsible "Tool calls" panel showing each call's arguments and raw JSON result.
+- `test/agent.test.ts`: fake model and fake MCP, no credits. Covers a normal round trip, the 5-round limit followed by a forced final answer, unknown tool and bad JSON arguments, retries on 429/503 with growing delays, no retry on 400, and giving up after 3 retries.
+
+**How checked:**
+- `npm test`: 23/23 pass.
+- Ran both services locally. The startup log shows 5 tools discovered from MCP; `/api/tools` lists the same 5.
+- Live questions (DeepSeek V4.1 Flash through Sarvam):
+  - Q1 → `player_batting_stats({player:"V Kohli", season:2016})` → 973 runs, SR 152.03 ✅ (3,182 tokens)
+  - Q2 → `pick_batters({season:2024, phase:"powerplay", min_balls:60, count:5, max_per_team:1})` → the 5 expected picks, with Abhishek Sharma and Narine named as skipped ✅ (3,890 tokens)
+  - Q3 → `dataset_overview` → "can't answer: no auction prices, salaries or contracts" ✅ (4,061 tokens)
+  - Follow-up with history ("how does that compare with 2023?") → two `compare_teams` calls in one round → GT 9.46 best in 2023, KKR 10.82 7th. **Checked with a separate SQL query: correct.**
+- Logs: each tool call has its round, name, arguments, duration and status, and the full result (65 lines for the pick_batters JSON, not cut short).
+- Not exercised live: the 5-round limit and the Sarvam retries. Those are covered by the unit tests with a fake model only.

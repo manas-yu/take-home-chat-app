@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IPL Stats Chat</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1d1d1b; --muted:#6b6b66; --line:#e4e4df; --accent:#1f5fbf; --err:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 140px; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
+  .examples { display:flex; flex-wrap:wrap; gap:8px; margin-bottom: 18px; }
+  .examples button { border:1px solid var(--line); background:var(--card); border-radius: 16px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; text-align:left; }
+  .examples button:hover { border-color: var(--accent); }
+  .msg { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin: 10px 0; }
+  .msg.user { background:#eef3fb; border-color:#d6e2f5; }
+  .msg .who { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .msg.error { border-color: var(--err); color: var(--err); }
+  .msg table { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+  .msg th, .msg td { border:1px solid var(--line); padding:4px 8px; text-align:left; }
+  .msg p { margin: 6px 0; }
+  details { margin-top:10px; border-top:1px dashed var(--line); padding-top:8px; font-size:13px; }
+  summary { cursor:pointer; color:var(--muted); }
+  .call { margin:8px 0; }
+  .call .head { font-family: ui-monospace, monospace; font-size:12px; }
+  .call .head .bad { color: var(--err); font-weight:600; }
+  pre { background:#f2f2ee; border:1px solid var(--line); border-radius:6px; padding:8px; overflow:auto; max-height:280px; font-size:12px; margin:4px 0 0; }
+  .meta { font-size:12px; color:var(--muted); margin-top:6px; }
+  form { position:fixed; left:0; right:0; bottom:0; background:linear-gradient(transparent, var(--bg) 30%); padding: 24px 16px 16px; }
+  form .row { max-width: 820px; margin:0 auto; display:flex; gap:8px; }
+  textarea { flex:1; resize:none; height:52px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; font:inherit; }
+  form button { padding:0 18px; border:0; border-radius:10px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  form button:disabled { opacity:.5; cursor:default; }
+</style>
+</head>
+<body>
+<main>
+  <h1>IPL Stats Chat</h1>
+  <p class="sub">Ask about IPL batting and team stats, 2008–2026. Answers come only from ball-by-ball data via tools. <span id="tools"></span></p>
+  <div class="examples">
+    <button>How many runs did Kohli score in IPL 2016, and at what strike rate?</button>
+    <button>Pick 5 powerplay batters from IPL 2024 for my fantasy team: no two from the same team, at least 60 balls faced, highest strike rate.</button>
+    <button>How much did RCB pay for Kohli in the 2025 auction?</button>
+  </div>
+  <div id="log"></div>
+</main>
+<form id="f">
+  <div class="row">
+    <textarea id="q" placeholder="Ask a question… (Enter to send)"></textarea>
+    <button id="send">Ask</button>
+  </div>
+</form>
+<script>
+const $ = (s) => document.querySelector(s);
+const history = [];
+
+const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+
+// Small markdown subset: paragraphs, bullet/numbered lists, pipe tables, bold, code.
+function md(text) {
+  const out = [];
+  const lines = text.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*\|/.test(l)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      i--;
+      const cells = (r) => r.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+      const body = rows.filter((r) => !/^\s*\|[\s|:-]+\|\s*$/.test(r));
+      out.push("<table>" + body.map((r, k) => "<tr>" + cells(r).map((c) => k ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join("") + "</tr>").join("") + "</table>");
+    } else if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
+      const items = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, ""));
+      i--;
+      out.push("<ul>" + items.map((x) => `<li>${inline(x)}</li>`).join("") + "</ul>");
+    } else if (l.trim()) {
+      out.push(`<p>${inline(l.replace(/^#+\s*/, ""))}</p>`);
+    }
+  }
+  return out.join("");
+}
+
+function add(cls, who, html) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.innerHTML = `<div class="who">${who}</div>${html}`;
+  $("#log").appendChild(d);
+  d.scrollIntoView({ behavior: "smooth", block: "end" });
+  return d;
+}
+
+function toolPanel(r) {
+  if (!r.tool_calls.length) return `<div class="meta">No tool calls · ${r.usage.total_tokens} tokens</div>`;
+  const calls = r.tool_calls.map((c) => {
+    let pretty = c.result;
+    try { pretty = JSON.stringify(JSON.parse(c.result), null, 2); } catch {}
+    return `<div class="call"><div class="head">round ${c.round} · <b>${esc(c.name)}</b>(${esc(JSON.stringify(c.arguments))}) · ${c.ms}ms ${c.is_error ? '<span class="bad">error</span>' : ""}</div><pre>${esc(pretty)}</pre></div>`;
+  }).join("");
+  const limit = r.hit_round_limit ? " · hit the 5-round tool limit" : "";
+  return `<details><summary>Tool calls (${r.tool_calls.length}) · ${r.usage.total_tokens} tokens${limit}</summary>${calls}</details>`;
+}
+
+async function ask(text) {
+  history.push({ role: "user", content: text });
+  add("user", "You", `<p>${esc(text)}</p>`);
+  const pending = add("bot", "Assistant", "<p><i>Thinking…</i></p>");
+  $("#send").disabled = true;
+  try {
+    const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: history }) });
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error || res.statusText);
+    history.push({ role: "assistant", content: r.answer });
+    pending.innerHTML = `<div class="who">Assistant</div>${md(r.answer)}${toolPanel(r)}`;
+  } catch (e) {
+    history.pop(); // let the user retry the same question
+    pending.className = "msg error";
+    pending.innerHTML = `<div class="who">Error</div><p>${esc(e.message)}</p>`;
+  } finally {
+    $("#send").disabled = false;
+  }
+}
+
+$("#f").addEventListener("submit", (e) => { e.preventDefault(); const t = $("#q").value.trim(); if (t) { $("#q").value = ""; ask(t); } });
+$("#q").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#f").requestSubmit(); } });
+document.querySelectorAll(".examples button").forEach((b) => b.addEventListener("click", () => ask(b.textContent)));
+fetch("/api/tools").then((r) => r.json()).then((t) => { $("#tools").textContent = `Model: ${t.model} · ${t.tools.length} MCP tools.`; }).catch(() => {});
+</script>
+</body>
+</html>

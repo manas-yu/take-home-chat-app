@@ -12,7 +12,8 @@
     "tooltest": "node --env-file=.env tool-call-test.ts",
     "db:build": "node --disable-warning=ExperimentalWarning src/db/load.ts",
     "mcp": "node --disable-warning=ExperimentalWarning src/mcp/server.ts",
-    "mcp:check": "node --disable-warning=ExperimentalWarning scripts/mcp-client-check.ts"
+    "mcp:check": "node --disable-warning=ExperimentalWarning scripts/mcp-client-check.ts",
+    "chat": "node --disable-warning=ExperimentalWarning --env-file=.env src/chat/server.ts"
   },
   "keywords": [],
   "author": "",
