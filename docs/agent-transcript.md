@@ -217,3 +217,16 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
 **Agent did:** Wrote `README.md`: who the app is for, architecture, how to run (`docker compose up --build`, then http://localhost:3000), how to run the tests, the small known input that proves the pick rule, the three example questions with expected answers, how to check an answer independently, data-cleaning notes, repo layout and the Cricsheet ODC-By attribution. The repo had no remote, so the agent created a private GitHub repository and pushed `master` to it.
 
 **How checked:** `npm test` passed 23/23. The expected answers in the README were taken from the tool output and match `scripts/reference_answers.py` on the raw CSV (Q1 973 runs / 640 balls / SR 152.03; Q2 30 eligible, Abhishek Sharma and Narine skipped). `sqlite3` is not installed here, so the README's database check uses Node's built-in SQLite instead; it returned 973 runs / 640 balls. `git diff --cached --name-only` showed no `.env`, extracted CSVs or database.
+
+### 18. Design note added; reference script takes arguments; push
+**Asked:** "I've added the design doc, and you may update the ref answers and push the code."
+
+**Agent did:** Read the user's `docs/design-decisions.md` (no secrets or personal details) and committed it unchanged. Rewrote `scripts/reference_answers.py` so it takes arguments, for checking a changed question in the interview: `batting --player --season --phase --month` and `pick --season --phase --month --count --max-per-team --min-balls`. It still reads only the raw CSV with the Python standard library, and uses the same definitions as the tools. Updated the README's "Checking an answer yourself" section and repo layout, then committed and pushed.
+
+**How checked:** Ran the script and the tool functions on the same inputs; every field matched (runs, balls, SR, innings, dismissals, average, 4s, 6s, highest, 50s, 100s):
+- Kohli 2016: 973 / 640 / 152.03 (Q1)
+- Kohli April 2024: 319 / 211 / 151.18
+- Dhoni death overs, all seasons: 3,468 / 1,982, 208 sixes
+- 2024 powerplay pick (Q2): same 5 picks, Abhishek Sharma and Narine skipped
+- New case, 2023 death overs, min 40 balls, max 2 per team: 35 eligible; V Shankar, Livingstone, Rashid Khan, SA Yadav, Stoinis; B Sai Sudharsan skipped (third Gujarat Titans batter)
+An unknown player and `pick` without `--season` give clear errors.

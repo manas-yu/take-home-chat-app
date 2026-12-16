@@ -105,7 +105,10 @@ Every answer starts with a **Scope** line (season, phase, month, minimum balls, 
 
 ```bash
 unzip -o data/raw/ipl_male_csv2.zip -d data/raw/ipl_csv2
-python3 -I scripts/reference_answers.py data/raw/ipl_csv2/all_matches.csv   # Q1 and Q2 from the raw CSV
+# the raw CSV, with an independent Python script (standard library only, no app code)
+python3 -I scripts/reference_answers.py batting --player "V Kohli" --season 2016               # Q1
+python3 -I scripts/reference_answers.py pick --season 2024 --phase powerplay --max-per-team 1  # Q2
+python3 -I scripts/reference_answers.py batting --player "V Kohli" --season 2024 --month 4     # a changed detail
 
 # the built database, using Node's built-in SQLite (no sqlite3 CLI needed)
 node --disable-warning=ExperimentalWarning -e '
@@ -114,7 +117,7 @@ console.log(db.prepare(`SELECT SUM(runs_off_bat) runs, SUM(wides = 0) balls FROM
   WHERE striker = ? AND season = ? AND is_super_over = 0`).get("V Kohli", 2016));'
 ```
 
-`reference_answers.py` currently checks Q1 and Q2 as written; for a changed season or player, edit the filters at the top of each block.
+`batting` takes `--player`, `--season` (omit for all seasons), `--phase`, `--month`; `pick` also takes `--count`, `--max-per-team`, `--min-balls`. Player names use Cricsheet's spelling (`V Kohli`, `TM Head`), as shown in the tool-calls panel.
 
 You can also call a tool directly, without the model: `npm run mcp:check -- player_batting_stats '{"player":"V Kohli","season":2016}'`.
 
@@ -138,6 +141,7 @@ You can also call a tool directly, without the model: `npm run mcp:check -- play
 | `public/index.html` | The web client (one file, no build step) |
 | `test/` | `node:test` tests (no model credits) |
 | `scripts/` | Sarvam smoke tests, an MCP client for calling tools by hand, the independent Python check |
+| `docs/design-decisions.md` | One-page design note |
 | `docs/agent-transcript.md` | Log of the coding-agent session |
 
 ## Data license
