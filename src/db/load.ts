@@ -50,6 +50,7 @@ CREATE TABLE deliveries (
   byes            INTEGER NOT NULL,
   legbyes         INTEGER NOT NULL,
   penalty         INTEGER NOT NULL,
+  non_boundary    INTEGER NOT NULL,   -- 1 if a 4/6 was run, not hit to the rope
   wicket_type     TEXT,
   player_dismissed TEXT,
   fielder         TEXT
@@ -144,7 +145,7 @@ export function buildDatabase(zipPath = DEFAULT_ZIP, dbPath = DEFAULT_DB): void 
   }
 
   const insDel = db.prepare(
-    `INSERT INTO deliveries VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    `INSERT INTO deliveries VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
   );
   const [header, ...rows] = lines(strFromU8(files["all_matches.csv"]));
   const col = Object.fromEntries(parseCsvLine(header).map((h, idx) => [h, idx]));
@@ -175,6 +176,7 @@ export function buildDatabase(zipPath = DEFAULT_ZIP, dbPath = DEFAULT_DB): void 
       int(get("byes")),
       int(get("legbyes")),
       int(get("penalty")),
+      get("non_boundary") ? 1 : 0,
       orNull(get("wicket_type")),
       orNull(get("player_dismissed")),
       orNull(get("fielder_1")),

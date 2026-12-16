@@ -112,3 +112,25 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
 - SQL on the built database: 1,243 matches and 295,732 deliveries, the same as the raw CSV. Seasons run 2008–2026 with no odd labels, 15 teams remain and no old names. Results: 558 won by runs, 660 by wickets, 16 ties, 9 no result.
 - Kohli 2024 = 741 runs off 479 balls (Orange Cap). The winners of each season's final for 2008–2025 match the known IPL champions, margins included. The 2026 final has not been checked independently.
 - `npm test`: 9/9 pass. **Mutation check:** removing the Kings XI→Punjab Kings mapping made 2 tests fail, as it should. The file was then restored.
+
+### 11. Example questions, MCP tools, tool tests
+**Asked:** Approved the three example questions. Then, mid-way: "Before you go ahead with the MCP tools, first propose a plan." Approved the plan with two additions: "Wrap the MCP call with try/catch to avoid a crash, and use sort for team comparisons."
+
+**Agent did:**
+- **Computed expected answers independently first**, in Python from the raw CSV rather than the SQLite DB (`scripts/reference_answers.py`).
+- **Changed Q2** from death overs to the powerplay. In the death-overs version the top 5 were already from 5 different teams, so the per-team rule never applied. With 2024 powerplay, ≥60 balls and 1 per team, Abhishek Sharma (behind Head, SRH) and Narine (behind Salt, KKR) are skipped. Shown to the user in the plan.
+- Added a `non_boundary` column so fours exclude runs that were run, not hit to the boundary.
+- `src/tools/cricket.ts` holds the plain query functions. The Q2 rule is two pure functions, `rankByStrikeRate` (SR desc, then runs, then name) and `applyTeamCap`.
+- `src/mcp/server.ts`: stateless Streamable HTTP MCP server at `POST /mcp` with 5 read-only tools: `dataset_overview`, `search_players`, `player_batting_stats`, `pick_batters`, `compare_teams`. Inputs are validated with zod (season 2008–2026, phase enum, month 1–12), and every call is logged with its arguments and result.
+- **try/catch:** each tool handler catches errors and returns an MCP `isError` result. The HTTP handler catches bad JSON and transport errors, returns a JSON-RPC error and keeps serving.
+- **Sort:** `compare_teams` has `sort_by` (`win_pct` | `won` | `batting_run_rate` | `bowling_economy`). Economy sorts lowest first and the others highest first; null values go last, and ties are broken by team name.
+- `test/tools.test.ts`: the rule on 6 made-up batters with a known answer, plus Q1, Q2, Q3, the team sorting and name resolution on real data.
+
+**How checked:**
+- Ran the server and called every tool through a real MCP client (`npm run mcp:check`).
+  - Q1 = 973 runs / 640 balls / SR 152.03 / avg 81.08 / 4 hundreds / 83 fours / 38 sixes, matching the Python reference and Kohli's published 2016 season.
+  - Q2 = Fraser-McGurk, Head, Salt, Ishan Kishan (161.49), Kohli (161.47), with Abhishek Sharma and Narine skipped. This matches the Python reference exactly.
+- compare_teams for 2024: KKR 11 wins / 3 losses, GT 12 matches played (washed-out matches aren't in Cricsheet; this is now noted in the tool's output). Sorting is correct in both directions.
+- Error paths: an ambiguous name returns candidates; an unknown player returns a clear error; season 2030 is rejected by the schema; a malformed HTTP body gets a JSON-RPC error and `/health` still answers.
+- `npm test`: 18/18 pass. **Mutation check:** changing `n >= maxPerTeam` to `>` made 3 tests fail (two small-input rule tests and Q2). The file was then restored.
+- Not directly tested: the try/catch around a tool that throws. No current input makes a tool throw; it is covered only by reading the code.
