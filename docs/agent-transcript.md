@@ -169,3 +169,20 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
 - `GET /` returned 200. Q1, Q2 and Q3 through the containers gave the same correct answers as before. The chat log shows `round 1/5 tool ...` for each call, the mcp log shows the calls too, and `npm run mcp:check` from the host reaches port 8000.
 - After the `dataset_overview` fix, re-asked Q3 locally: the answer now lists only what the tools cover. `npm test` 23/23.
 - Cleanup: `podman compose down --rmi local`, deleted the clone (it held a copy of `.env`), stopped `podman.socket`.
+
+### 14. Tidy scripts; answers state their scope
+**Asked:** "Move hello-sarvam.ts and tool-call-test.ts into scripts/, and state the season and filters used in the answer."
+
+**Agent did:**
+- `git mv` both files into `scripts/` and updated the `hello` / `tooltest` npm scripts.
+- Added a system-prompt rule: every stats answer starts with a one-line **Scope** giving the season(s) and every filter passed to the tools (phase with its overs, month, minimum balls, per-team limit, sort order), or "all seasons (2008-2026)" when no season was given. The tool results already contain these (`filters`, `rule`, `run_rates_cover`, `sorted_by`), so the model copies them rather than guessing.
+
+**How checked:**
+- `npm run hello` still works from the new path. `npm test`: 23/23.
+- Asked 5 live questions; every answer began with a correct scope line:
+  - Q1 → "Scope: IPL 2016 · all phases · all months · no minimum balls"
+  - Q2 → "Scope: IPL 2024 · powerplay (overs 1-6) · min 60 balls faced · max 1 per team · ranked by strike rate · top 5 (30 batters eligible)"
+  - Dhoni death-over sixes (no season) → "all seasons (2008-2026) · death overs (overs 16-20)"; 208 sixes, 3,468 runs, 1,982 balls. **SQL check: identical.**
+  - 2023 death economy → "IPL 2023 · death overs · sorted by bowling economy, lowest first"; GT 9.46 ✅
+  - Kohli April 2024 → "IPL 2024 · April (month 4)"; 319 runs off 211 balls. **SQL check: identical.**
+- Not automated: the scope line comes from the prompt, so the unit tests don't check it.

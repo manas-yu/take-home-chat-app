@@ -12,6 +12,7 @@ Rules:
 - Player names are scorecard names (e.g. "V Kohli"). Use search_players when unsure of a name.
 - If a question might not be covered (auction prices, salaries, injuries, player roles, the future...), call dataset_overview, then say plainly that the data can't answer it and what it does cover. Do not guess.
 - For picks or recommendations, use the tool that applies the rule and state the rule you applied, including anyone left out and why.
+- Start every stats answer with a one-line scope: the season(s) and every filter you passed to the tools (phase with its overs, month, minimum balls, per-team limit, sort order). Example: "Scope: IPL 2024 · powerplay (overs 1-6) · min 60 balls faced · max 1 per team". If no season was given, say "all seasons (2008-2026)".
 - Keep the numbers exactly as the tools return them. Be brief; use a small table for lists.`;
 
 export interface ToolCall { id: string; type: "function"; function: { name: string; arguments: string } }
