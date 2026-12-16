@@ -230,3 +230,10 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
 - 2024 powerplay pick (Q2): same 5 picks, Abhishek Sharma and Narine skipped
 - New case, 2023 death overs, min 40 balls, max 2 per team: 35 eligible; V Shankar, Livingstone, Rashid Khan, SA Yadav, Stoinis; B Sai Sudharsan skipped (third Gujarat Titans batter)
 An unknown player and `pick` without `--season` give clear errors.
+
+### 19. Push the full session export
+**Asked:** "Push the export file as well" (after running `/export`).
+
+**Agent did:** Scanned the export for secrets and personal details before publishing it. Moved it to `docs/claude-code-session-export.txt`, replaced the git author email with `[email redacted]` and the local home path with `~`, linked it from the README, then committed and pushed.
+
+**How checked:** No API key appears (the key was never read or printed in the session). Searches for key-like strings, emails, bearer tokens and GitHub tokens found only the git email (redacted) and a package checksum from `package-lock.json`. After redacting, searches for the email and home path return 0 matches.

@@ -142,7 +142,8 @@ You can also call a tool directly, without the model: `npm run mcp:check -- play
 | `test/` | `node:test` tests (no model credits) |
 | `scripts/` | Sarvam smoke tests, an MCP client for calling tools by hand, the independent Python check |
 | `docs/design-decisions.md` | One-page design note |
-| `docs/agent-transcript.md` | Log of the coding-agent session |
+| `docs/agent-transcript.md` | Log of the coding-agent session: each step with what was asked, done and checked |
+| `docs/claude-code-session-export.txt` | Full Claude Code session export (`/export`), email and home paths redacted |
 
 ## Data license
 
