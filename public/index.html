@@ -32,6 +32,24 @@
   .btn-ghost { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
   .btn-ghost:hover { border-color: var(--faint); }
 
+  .status-btn { border: 1px solid transparent; background: none; color: var(--muted); font: inherit; font-size: 12px; padding: 5px 8px; border-radius: 8px; cursor: pointer; }
+  .status-btn:hover, .status-btn[aria-expanded="true"] { border-color: var(--line); background: var(--surface); color: var(--ink); }
+
+  /* Tools panel */
+  .tools-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 6px; margin: 0 0 24px; }
+  .tools-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .tools-head span { color: var(--muted); font-size: 12px; margin-left: 8px; }
+  .tdef { padding: 12px 0; border-top: 1px solid var(--line); }
+  .tdef:first-child { border-top: 0; }
+  .tdef .name { font-family: var(--mono); font-size: 13.5px; font-weight: 600; }
+  .tdef .desc { color: var(--muted); font-size: 13.5px; margin: 2px 0 8px; }
+  .params { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; font-size: 13px; }
+  .params .p { font-family: var(--mono); font-size: 12.5px; }
+  .params .req { font-family: system-ui, sans-serif; font-size: 10.5px; font-weight: 600; color: var(--accent); margin-left: 6px; text-transform: uppercase; letter-spacing: .04em; }
+  .params .t { color: var(--muted); }
+  .params .t code { font-family: var(--mono); font-size: 12px; background: var(--soft); padding: 0 5px; border-radius: 4px; }
+  .noparams { font-size: 13px; color: var(--faint); }
+
   /* Empty state */
   .intro h2 { font-size: 15px; font-weight: 600; margin: 8px 0 12px; }
   .examples { display: grid; gap: 10px; }
@@ -113,10 +131,18 @@
       <p class="tagline">Ball-by-ball IPL data, 2008–2026</p>
     </div>
     <div class="status">
-      <span id="status"><span class="dot"></span>connecting…</span>
+      <button class="status-btn" id="status" aria-expanded="false" aria-controls="tools-panel" title="Show the tools the model can call"><span class="dot"></span>connecting…</button>
       <button class="btn-ghost" id="reset" title="Start a new conversation">New chat</button>
     </div>
   </header>
+
+  <section class="tools-panel" id="tools-panel" hidden>
+    <div class="tools-head">
+      <div><b>Available tools</b><span id="tools-sub"></span></div>
+      <button class="btn-ghost" id="tools-close">Close</button>
+    </div>
+    <div id="tools-list"></div>
+  </section>
 
   <section class="intro" id="intro">
     <h2>Try one of these</h2>
@@ -262,8 +288,42 @@ $("#f").addEventListener("submit", (e) => {
 document.querySelectorAll(".example").forEach((b) => b.addEventListener("click", () => ask(b.lastChild.textContent.trim())));
 $("#reset").addEventListener("click", () => { history = []; $("#log").innerHTML = ""; $("#intro").hidden = false; q.focus(); });
 
+// ---------- tools panel (from /api/tools, i.e. what MCP listed at startup) ----------
+function paramText(schema) {
+  const bits = [];
+  if (schema.enum) bits.push(schema.enum.map((v) => `<code>${esc(v)}</code>`).join(" | "));
+  else if (schema.type) bits.push(esc(schema.type));
+  const big = (n) => n !== undefined && Math.abs(n) < 1e9;
+  if (big(schema.minimum) && big(schema.maximum)) bits.push(`${schema.minimum}–${schema.maximum}`);
+  else if (big(schema.minimum)) bits.push(`≥ ${schema.minimum}`);
+  if (schema.default !== undefined) bits.push(`default <code>${esc(JSON.stringify(schema.default))}</code>`);
+  let text = bits.join(" · ");
+  if (schema.description) text += ` — ${esc(schema.description)}`;
+  return text;
+}
+
+function renderTools(t) {
+  $("#tools-sub").textContent = `${t.tools.length} tools, discovered from the MCP server at startup · model ${t.model}`;
+  $("#tools-list").innerHTML = t.tools.map((tool) => {
+    const props = Object.entries(tool.parameters?.properties || {});
+    const required = new Set(tool.parameters?.required || []);
+    const params = props.length
+      ? `<div class="params">${props.map(([name, sc]) => `<div class="p">${esc(name)}${required.has(name) ? '<span class="req">required</span>' : ""}</div><div class="t">${paramText(sc)}</div>`).join("")}</div>`
+      : `<div class="noparams">No inputs</div>`;
+    return `<div class="tdef"><div class="name">${esc(tool.name)}</div><div class="desc">${inline(tool.description || "")}</div>${params}</div>`;
+  }).join("");
+}
+
+function toggleTools(open = $("#tools-panel").hidden) {
+  $("#tools-panel").hidden = !open;
+  $("#status").setAttribute("aria-expanded", String(open));
+}
+$("#status").addEventListener("click", () => toggleTools());
+$("#tools-close").addEventListener("click", () => toggleTools(false));
+
 fetch("/api/tools").then((r) => r.json()).then((t) => {
-  $("#status").innerHTML = `<span class="dot on"></span>${esc(t.model)} · ${t.tools.length} MCP tools`;
+  $("#status").innerHTML = `<span class="dot on"></span>${esc(t.model)} · ${t.tools.length} MCP tools ▾`;
+  renderTools(t);
 }).catch(() => { $("#status").innerHTML = `<span class="dot"></span>tools unavailable`; });
 </script>
 </body>

@@ -201,3 +201,12 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
 - The first screenshots showed the *old* page. Two of the agent's own server processes from earlier were still holding ports 3000 and 8000, so the new chat server had failed with EADDRINUSE. Stopped them by PID (confirmed first that they were its own `npm run` processes) and reshot.
 - Fixes found in the screenshots: long JSON strings ran off the edge (the result box now wraps), the tagline wrapped awkwardly (shortened), and table padding was too wide on phones.
 - Answers in the screenshots were still correct (the Q2 table and skipped players; Q3 "can't answer").
+
+### 16. Show the available tools in the UI
+**Asked:** "Show the tools available in the UI."
+
+**Agent did:** The header status ("deepseekv4.1-flash-1017 · 5 MCP tools ▾") is now a button that opens an **Available tools** panel. The panel is built from `/api/tools`, which is what the chat service got from MCP `listTools()` at startup, so nothing about the tools is hardcoded in the page. For each tool it shows the name, the description (backticks shown as code), and each input with its type or allowed values, range, default, whether it's required, and its description. Huge maximums like `MAX_SAFE_INTEGER` are hidden.
+
+**How checked:**
+- Screenshots via headless Chromium at 1100px and 390px with the panel open. All 5 tools and their inputs match the MCP schema (e.g. `pick_batters`: season required 2008–2026; count 1–11 default 5; max_per_team default 1; min_balls ≥1 default 60).
+- **Process mix-up again:** the first screenshots showed the old page. The chat server from the previous turn was still running (started 22:30), although `pkill -f` and the follow-up check had reported it stopped, so the new server had failed to bind port 3000. Killed it by PID, started the new one, confirmed the served HTML contained the panel, then reshot. At the end, stopped both servers by PID and confirmed with `ss` that ports 3000 and 8000 are free.
