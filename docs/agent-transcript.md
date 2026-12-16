@@ -186,3 +186,18 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
   - 2023 death economy → "IPL 2023 · death overs · sorted by bowling economy, lowest first"; GT 9.46 ✅
   - Kohli April 2024 → "IPL 2024 · April (month 4)"; 319 runs off 211 balls. **SQL check: identical.**
 - Not automated: the scope line comes from the prompt, so the unit tests don't check it.
+
+### 15. Cleaner UI
+**Asked:** "The UI looks basic. Make it cleaner and easier to read, especially the answers and the tool calls panel. Keep it simple though."
+
+**Agent did:** Rewrote `public/index.html`, still one file with no framework or build step:
+- A header with a live status (model and the number of MCP tools, from `/api/tools`) and a **New chat** button. The examples became cards labelled Lookup / Rule · recommendation / Not in the data, and they hide once a chat starts.
+- Answers: the question appears as a right-aligned bubble and the answer as a card. The model's **"Scope:" line is shown as chips** (season, phase, min balls, …). Tables have header rows, and number columns are right-aligned with fixed-width digits. Ordered and unordered lists are rendered properly.
+- Tool calls panel: a one-line summary ("1 tool call · 1 round · 4,048 tokens · 2.8s", plus "hit 5-round limit" when relevant). Each call is a row with its round, tool name, arguments as `key value` chips, duration and an error tag; clicking it shows the result as wrapped, colour-coded JSON (escaped before colouring).
+- An animated "Looking it up…" state, errors with a **Try again** button, a textarea that grows as you type, dark mode, and spacing adjusted for phones.
+
+**How checked:**
+- Drove headless Chromium over the DevTools protocol (a scratchpad script): clicked the Q2 and Q3 examples against the live services, opened the tool panel and took screenshots in light mode at 1100px, dark mode, and an emulated 390px phone.
+- The first screenshots showed the *old* page. Two of the agent's own server processes from earlier were still holding ports 3000 and 8000, so the new chat server had failed with EADDRINUSE. Stopped them by PID (confirmed first that they were its own `npm run` processes) and reshot.
+- Fixes found in the screenshots: long JSON strings ran off the edge (the result box now wraps), the tagline wrapped awkwardly (shortened), and table padding was too wide on phones.
+- Answers in the screenshots were still correct (the Q2 table and skipped players; Q3 "can't answer").
