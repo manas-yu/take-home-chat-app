@@ -237,3 +237,10 @@ An unknown player and `pick` without `--season` give clear errors.
 **Agent did:** Scanned the export for secrets and personal details before publishing it. Moved it to `docs/claude-code-session-export.txt`, replaced the git author email with `[email redacted]` and the local home path with `~`, linked it from the README, then committed and pushed.
 
 **How checked:** No API key appears (the key was never read or printed in the session). Searches for key-like strings, emails, bearer tokens and GitHub tokens found only the git email (redacted) and a package checksum from `package-lock.json`. After redacting, searches for the email and home path return 0 matches.
+
+### 20. Short README; repo made public
+**Asked:** "Make the repo public and keep the readme simple and short, while covering all the asked things."
+
+**Agent did:** Cut the README from 150 to about 80 lines. It keeps everything the assignment asks for: who it's for, how to run it and where to open it, how to run the test, the small known input that proves the rule, the three example questions with expected results, and the Cricsheet attribution. It also keeps how to check an answer and links to the design note and transcripts. Committed, pushed, and changed the GitHub repo's visibility to public.
+
+**How checked:** Every number in the README matches the tests and `reference_answers.py`. `gh repo view` reports the repo as PUBLIC.
