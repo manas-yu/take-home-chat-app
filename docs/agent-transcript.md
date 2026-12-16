@@ -78,3 +78,37 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
 
 ### 8. First commit
 **Asked:** "First commit the changes so far."
+
+**Agent did:** Staged everything, checked that `.env` was not in the staged files, and committed `5b889d5` on `master`: "Set up Sarvam SDK and verify tool calling with DeepSeek V4.1 Flash".
+
+**How checked:** `git diff --cached --name-only` listed 7 files and no `.env`; `git log` shows the commit.
+
+### 9. Chose dataset A (IPL) and downloaded it
+**Asked:** "I want to go with dataset A. Download it as well, I want to see it once."
+
+**Agent did:**
+- Checked the license on cricsheet.org/licensing. IPL match data is under the **Open Data Commons Attribution License (ODC-By 1.0)**: redistribution is allowed if we credit Cricsheet and keep the license notice. `LICENSE.txt` ships inside the zip.
+- Downloaded `ipl_male_csv2.zip` (6.5 MB) into `data/raw/` and extracted it to `data/raw/ipl_csv2/`: 2,489 files, about 95 MB. Each match has its own ball-by-ball CSV and `<id>_info.csv`, and there is one combined file, `all_matches.csv`.
+- Profiled the data with a Python script. Findings below.
+
+**How checked (profile output):** 295,732 deliveries, 1,243 matches, seasons 2007/08–2026 (2008-04-18 → 2026-05-31), 60 venues, 739 batters, 578 bowlers. Team names change over time (Delhi Daredevils→Capitals, Kings XI→Punjab Kings, RCB Bangalore→Bengaluru), and some season labels look odd ("2007/08", "2009/10", "2020/21"). The match winner, toss, player of the match and city are only in the `_info.csv` files.
+
+**Sanity check against public records:** Computed the 2024 top run-scorers from `all_matches.csv`, summing `runs_off_bat` and excluding wides from balls faced. Kohli 741 (SR 154.7), Gaikwad 583, Parag 573, Head 567, Samson 531. These match the published 2024 Orange Cap table, so the data and the runs/balls rules are right.
+
+### 10. Clean data, build SQLite, test it
+**Asked:** "Don't commit the extracted folder, commit just the zip. For season, take the year and drop the month, and map old teams to new ones. The rest you can do as you recommend."
+
+**Agent did:**
+- `.gitignore`: added `data/raw/ipl_csv2/` (the extracted files) and `data/*.sqlite*`. Only the 6.6 MB zip is committed.
+- Checked that every Cricsheet season label covers exactly one calendar year (2007/08 → 2008, 2009/10 → 2010, 2020/21 → 2020), so `season` = year of the match date.
+- `src/db/normalize.ts` holds the cleaning rules in one place:
+  - Team renames: Delhi Daredevils→Delhi Capitals, Kings XI Punjab→Punjab Kings, Royal Challengers Bangalore→Bengaluru, Rising Pune Supergiants→Supergiant. Deccan Chargers and Gujarat Lions are deliberately *not* mapped, because they were different franchises.
+  - Venues: dropped the city suffix and merged renamed grounds (Feroz Shah Kotla→Arun Jaitley, Sardar Patel/Motera→Narendra Modi, Sheikh Zayed→Zayed, and others), going from 60 venue names to 37.
+  - Ball parsing: "19.10" → over 20, ball 10. Phases: powerplay 1–6, middle 7–15, death 16–20.
+- `src/db/load.ts` reads the zip with `fflate` and writes SQLite with Node's built-in `node:sqlite`. The tables are `matches` (from the `_info.csv` files: winner including super-over winners, result type, margin, D/L, toss, player of the match) and `deliveries` (with `season`, `over_number`, `phase` and `is_super_over` added). It builds into a temp file and renames it when done, so a half-built database never exists. `openDatabase()` builds it on first startup if it is missing. Build time is about 3.7 s.
+- `test/db.test.ts` (`npm test`) has 9 tests: unit tests for each cleaning rule, plus tests on the real data built fresh from the zip into a temp directory.
+
+**How checked:**
+- SQL on the built database: 1,243 matches and 295,732 deliveries, the same as the raw CSV. Seasons run 2008–2026 with no odd labels, 15 teams remain and no old names. Results: 558 won by runs, 660 by wickets, 16 ties, 9 no result.
+- Kohli 2024 = 741 runs off 479 balls (Orange Cap). The winners of each season's final for 2008–2025 match the known IPL champions, margins included. The 2026 final has not been checked independently.
+- `npm test`: 9/9 pass. **Mutation check:** removing the Kings XI→Punjab Kings mapping made 2 tests fail, as it should. The file was then restored.
