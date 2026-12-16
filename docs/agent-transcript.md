@@ -156,3 +156,16 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
   - Follow-up with history ("how does that compare with 2023?") → two `compare_teams` calls in one round → GT 9.46 best in 2023, KKR 10.82 7th. **Checked with a separate SQL query: correct.**
 - Logs: each tool call has its round, name, arguments, duration and status, and the full result (65 lines for the pick_batters JSON, not cut short).
 - Not exercised live: the 5-round limit and the Sarvam retries. Those are covered by the unit tests with a fake model only.
+
+### 13. Docker Compose, checked from a clean clone
+**Agent did:**
+- `Dockerfile`: `node:22.22-slim` (TypeScript type stripping and `node:sqlite` are both built in), `npm ci --omit=dev`, runs as the `node` user. Only `src/`, `public/` and the zip are copied in. `.dockerignore` excludes `.env`, the extracted CSVs and any built DB.
+- `docker-compose.yml`: an `mcp` service (port 8000, healthcheck on `/health` with a 60s start period, since the DB is built from the zip on first start) and a `chat` service (port 3000, `depends_on: mcp: service_healthy`, `restart: on-failure`). `SARVAM_API_KEY` is required: compose stops with a clear message if it is missing. `SARVAM_MODEL` defaults to the DeepSeek model.
+- Docker on this machine refused the socket (the user isn't in the docker group), so the test used **rootless Podman**: started the user-level `podman.socket` for the session only, then `podman compose`, which runs the same Docker Compose v5.
+- Fix found during the test: the Q3 answer claimed the data covers "bowling stats", but there is no individual bowling tool. Added `covers` and `not_covered_by_tools` lists to `dataset_overview`.
+
+**How checked:**
+- `git clone` of the repo into the scratchpad, plus `.env`, then `podman compose up --build`. Ready in 85s; logs show `[db] ... building from ipl_male_csv2.zip`, `built in 3.6s`, mcp healthy, then `[chat] discovered 5 tools from http://mcp:8000/mcp`.
+- `GET /` returned 200. Q1, Q2 and Q3 through the containers gave the same correct answers as before. The chat log shows `round 1/5 tool ...` for each call, the mcp log shows the calls too, and `npm run mcp:check` from the host reaches port 8000.
+- After the `dataset_overview` fix, re-asked Q3 locally: the answer now lists only what the tools cover. `npm test` 23/23.
+- Cleanup: `podman compose down --rmi local`, deleted the clone (it held a copy of `.env`), stopped `podman.socket`.

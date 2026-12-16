@@ -54,6 +54,12 @@ export function datasetOverview(db: DatabaseSync) {
     seasons,
     teams,
     phases: PHASE_OVERS,
+    covers: [
+      "batting stats per player (runs, balls, strike rate, average, 50s/100s, 4s/6s) by season, phase or month",
+      "batter picks ranked by strike rate with a per-team limit",
+      "team results per season (played, won, lost, win %) and team batting run rate / bowling economy, overall or by phase",
+    ],
+    not_covered_by_tools: ["individual bowler stats (wickets, economy per bowler)", "fielding stats", "head-to-head match lists"],
     notes: [
       "Team names use current names: Delhi Daredevils→Delhi Capitals, Kings XI Punjab→Punjab Kings, Royal Challengers Bangalore→Royal Challengers Bengaluru.",
       "Player names are as on scorecards, e.g. 'V Kohli', 'MS Dhoni'. Use search_players to resolve a name.",

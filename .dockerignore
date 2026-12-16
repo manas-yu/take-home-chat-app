@@ -1,0 +1,8 @@
+node_modules
+.git
+.env
+data/raw/ipl_csv2
+data/*.sqlite*
+docs
+test
+scripts
