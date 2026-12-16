@@ -210,3 +210,10 @@ Assignment requirement #2: "share a transcript export ... We're interested in wh
 **How checked:**
 - Screenshots via headless Chromium at 1100px and 390px with the panel open. All 5 tools and their inputs match the MCP schema (e.g. `pick_batters`: season required 2008–2026; count 1–11 default 5; max_per_team default 1; min_balls ≥1 default 60).
 - **Process mix-up again:** the first screenshots showed the old page. The chat server from the previous turn was still running (started 22:30), although `pkill -f` and the follow-up check had reported it stopped, so the new server had failed to bind port 3000. Killed it by PID, started the new one, confirmed the served HTML contained the panel, then reshot. At the end, stopped both servers by PID and confirmed with `ss` that ports 3000 and 8000 are free.
+
+### 17. README, commit and push
+**Asked:** "Go ahead with the readme and commit and push the code."
+
+**Agent did:** Wrote `README.md`: who the app is for, architecture, how to run (`docker compose up --build`, then http://localhost:3000), how to run the tests, the small known input that proves the pick rule, the three example questions with expected answers, how to check an answer independently, data-cleaning notes, repo layout and the Cricsheet ODC-By attribution. The repo had no remote, so the agent created a private GitHub repository and pushed `master` to it.
+
+**How checked:** `npm test` passed 23/23. The expected answers in the README were taken from the tool output and match `scripts/reference_answers.py` on the raw CSV (Q1 973 runs / 640 balls / SR 152.03; Q2 30 eligible, Abhishek Sharma and Narine skipped). `sqlite3` is not installed here, so the README's database check uses Node's built-in SQLite instead; it returned 973 runs / 640 balls. `git diff --cached --name-only` showed no `.env`, extracted CSVs or database.
