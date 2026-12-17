@@ -6,6 +6,13 @@ Ask questions about IPL cricket in plain English. Answers come from ball-by-ball
 
 **How it works:** web page → chat service → DeepSeek V4.1 Flash on Sarvam. The chat service lists the tools from the MCP server at startup and calls whichever one the model picks. The MCP server answers from SQLite, which is built from the committed Cricsheet zip on first start.
 
+## Prerequisites
+
+- **Docker with Compose v2**, to run the app.
+- **A Sarvam API key** (`SARVAM_API_KEY`).
+- **Node.js 22.13 or newer**, to run the tests without Docker (it uses Node's built-in `node:sqlite`).
+- **Python 3 and `unzip`**, only if you want to use the check script.
+
 ## Run
 
 ```bash

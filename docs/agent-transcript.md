@@ -244,3 +244,10 @@ An unknown player and `pick` without `--season` give clear errors.
 **Agent did:** Cut the README from 150 to about 80 lines. It keeps everything the assignment asks for: who it's for, how to run it and where to open it, how to run the test, the small known input that proves the rule, the three example questions with expected results, and the Cricsheet attribution. It also keeps how to check an answer and links to the design note and transcripts. Committed, pushed, and changed the GitHub repo's visibility to public.
 
 **How checked:** Every number in the README matches the tests and `reference_answers.py`. `gh repo view` reports the repo as PUBLIC.
+
+### 21. Prerequisites in the README
+**Asked:** "Add a short prerequisite section as well in readme."
+
+**Agent did:** Added a Prerequisites section listing Docker with Compose v2, a Sarvam API key, Node.js 22.13 or newer for running the tests without Docker, and Python 3 and `unzip` for the check script. Committed and pushed.
+
+**How checked:** The Node minimum is 22.13, not 22.5. In 22.5 to 22.12, `node:sqlite` needs the `--experimental-sqlite` flag, which our npm scripts don't pass. Development used Node 22.22, and the Docker image is `node:22.22-slim`.
